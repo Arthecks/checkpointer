@@ -1,0 +1,9 @@
+{
+  "name": "checkpointer-usage",
+  "version": "0.1.0",
+  "description": "Copies Claude Code's measured 5-hour and 7-day usage windows to Checkpointer on this computer.",
+  "author": {
+    "name": "Checkpointer"
+  },
+  "license": "UNLICENSED"
+}

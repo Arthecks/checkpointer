@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "checkpointer-guard"
+version = "0.1.0a1"
+description = "Local safeguards for AI-assisted creative workflows"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+[project.scripts]
+checkpointer = "checkpointer_guard.cli:main"
+[project.gui-scripts]
+checkpointer-desktop = "checkpointer_guard.desktop.app:main"
+[tool.setuptools.package-data]
+"checkpointer_guard.desktop" = ["assets/*.png", "assets/*.webm"]
+[tool.setuptools.packages.find]
+where = ["src"]

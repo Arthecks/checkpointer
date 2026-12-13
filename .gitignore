@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+dist/
+build/
+FINAL-WINDOWS/
+packaging/windows/private-markers.txt
