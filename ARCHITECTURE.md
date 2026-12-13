@@ -262,7 +262,7 @@ The synthetic controller supplies a separate expected provider, exact client ver
 
 ### Setup and recovery boundary
 
-Only the two hard-coded fixture names in the [rehearsal instructions](README.md) are eligible. Parse strict UTF-8 JSON, reject duplicate keys and unsafe fixture files, and preserve the original byte sequence by inserting one JSON fragment. Never replace a status line or register for `Stop`. Conflicting registrations and disabled or managed-only Claude settings prevent staging.
+Only the two hard-coded fixture names in the [rehearsal instructions](docs/REFERENCE.md) are eligible. Parse strict UTF-8 JSON, reject duplicate keys and unsafe fixture files, and preserve the original byte sequence by inserting one JSON fragment. Never replace a status line or register for `Stop`. Conflicting registrations and disabled or managed-only Claude settings prevent staging.
 
 An exclusive lock coordinates cooperating writers. Save a checksummed inverse edit before replacing a fixture through a temporary sibling. Verify the input again before replacement. Rollback checks the staged hash, reconstruction, original hash and expected registration before restoring the bytes. No second copy of the original settings is kept in the undo record. This is a reversible edit, not disaster recovery. Filesystem metadata and concurrent writers outside this protocol are beyond the guarantee. An interrupted update can leave a lock or recovery record. Real settings migration requires separate design review and user approval.
 

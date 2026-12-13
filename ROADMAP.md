@@ -31,7 +31,7 @@ Keep development local and free of additional usage. Use synthetic fixtures and 
 
 ## Phase 1 · Offline decisions and regression tests (complete)
 
-**Delivered.** The offline Python API evaluates scoped observations. The three existing commands retain their default behavior. Two optional `ai-check` percentages configure the warning and safety margin per invocation. See the [usage guide](README.md). No provider adapter, database or changes to client settings were introduced.
+**Delivered.** The offline Python API evaluates scoped observations. The three existing commands retain their default behavior. Two optional `ai-check` percentages configure the warning and safety margin per invocation. See the [usage guide](docs/REFERENCE.md). No provider adapter, database or changes to client settings were introduced.
 
 - Lock down CLI behavior for valid, warning, stop and invalid inputs. Cover zero and negative limits, invalid warning fractions, non-finite numbers and exact decimal boundaries.
 - Model separate quota windows, manual budgets, token counts, estimates and unavailable charges. Inject the clock. Distinguish missing and stale evidence from zero.
@@ -41,7 +41,7 @@ Keep development local and free of additional usage. Use synthetic fixtures and 
 
 ## Phase 2 · Read-only provider adapters (complete)
 
-**Delivered.** [Read-only status](README.md) supports independent imports, isolated simulations and an explicit local Codex metadata check. A provider can fail without suppressing the other report. No hooks, provider account requests, new model turns or background services are required.
+**Delivered.** [Read-only status](docs/REFERENCE.md) supports independent imports, isolated simulations and an explicit local Codex metadata check. A provider can fail without suppressing the other report. No hooks, provider account requests, new model turns or background services are required.
 
 - Cover synthetic Claude status line and SDK result data, Codex completed-turn JSONL and simulated App Server notifications. Keep source versions explicit.
 - Test missing first-response data, context compaction, optional windows, multiple buckets, cached tokens, repeated events, partial records, malformed input, oversized payloads and unknown versions.
@@ -53,7 +53,7 @@ Keep development local and free of additional usage. Use synthetic fixtures and 
 
 ## Phase 3 · Prompt protection rehearsal (complete)
 
-**Delivered.** Version-pinned Claude Code and Codex adapters simulate prompt refusals only. [Setup and rollback](README.md) are limited to disposable fixtures. Live settings remain unchanged and no production version is enabled.
+**Delivered.** Version-pinned Claude Code and Codex adapters simulate prompt refusals only. [Setup and rollback](docs/REFERENCE.md) are limited to disposable fixtures. Live settings remain unchanged and no production version is enabled.
 
 - Test event-specific encoders for `UserPromptSubmit`. Simulate pass, refusal, stale data, disabled hooks, duplicate callbacks, timeouts and invalid responses. Never emit a blocking `Stop` decision.
 - Keep simulations in memory and independent across concurrent sessions. No shared quota cache or automatic latest-session binding is assumed.
