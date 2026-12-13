@@ -114,6 +114,26 @@ class GlassUI(unittest.TestCase):
                             lambda d: d.key(SimpleNamespace(keysym="Escape")))
         self.assertIsNone(result)
 
+    def test_option_rows_clear_buttons_and_wrapped_lines_keep_indent(self):
+        for count in range(1, 8):
+            def check(d, count=count):
+                boxes = [(y-h/2, y+h/2) for _, y, _, h, *_ in self.app.actions]
+                rows, buttons = boxes[d.fixed:], boxes[:d.fixed]
+                self.assertEqual(len(rows), count)
+                for top, bottom in rows:
+                    for b_top, b_bottom in buttons:
+                        self.assertTrue(bottom <= b_top or top >= b_bottom, (count, top, b_top))
+            self.sheet(lambda: Sheet(self.app, "Integrations",
+                                     options=[f"Option {i}" for i in range(count)]).show(), check)
+        sheet = Sheet(self.app, "Integrations")
+        lines = sheet.wrap("   › " + "Connect the limit alert to see when a usage limit stops a reply. "*3)
+        self.assertGreater(len(lines), 2)
+        hang = " " * round(sheet.font.measure("   › ") / sheet.font.measure(" "))
+        for line in lines[1:]:
+            self.assertTrue(line.startswith(hang) and not line[len(hang)].isspace(), line)
+            self.assertLessEqual(sheet.font.measure(line), 401)
+        self.assertEqual(sheet.wrap("plain " * 40)[1][0], "p")
+
     def test_hover_stops_and_uses_images_only(self):
         a = self.app
         a.goto(4)

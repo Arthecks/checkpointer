@@ -23,7 +23,13 @@ class Sheet:
 
     def wrap(self, body):
         lines = []
+        space = self.font.measure(" ") or 1
         for paragraph in body.splitlines():
+            # Continuation lines hang under the text after any indent and list marker.
+            lead = len(paragraph) - len(paragraph.lstrip(" ›✓–•"))
+            hang = " " * round(self.font.measure(paragraph[:lead]) / space)
+            if self.font.measure(hang) > 200:
+                hang = ""
             while self.font.measure(paragraph) > 401:
                 lo, hi = 1, len(paragraph)
                 while lo < hi:
@@ -32,10 +38,10 @@ class Sheet:
                         lo = mid
                     else:
                         hi = mid-1
-                end = paragraph.rfind(" ", 0, lo+1)
+                end = paragraph.rfind(" ", len(hang)+1, lo+1)
                 end = end if end > lo//2 else lo
                 lines.append(paragraph[:end])
-                paragraph = paragraph[end:].lstrip()
+                paragraph = hang + paragraph[end:].lstrip()
             lines.append(paragraph)
         return lines
 
@@ -163,6 +169,10 @@ class Sheet:
         size = 584 if self.search or len(self.lines) > 6 else 320
         if size == 320 and (len(self.lines)>2 or self.bounds):
             size = 420
+        if self.options is not None and not self.search:
+            # Leave every option row clear of the bottom buttons.
+            rows = len(self.options)
+            size = max(size, 320 if rows <= 2 else 420 if rows <= 4 else 584)
         self.top, self.bottom = 337-size*3//8, 337+size*3//8
         a.art(self.dx+540, 337, "dialog"+str(size))
         a.art(345, self.top+36, "icon-"+("target" if self.search else "layers"))
