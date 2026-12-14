@@ -137,7 +137,7 @@ For the full security model, see [SECURITY.md](SECURITY.md).
 You need Python 3.10 or newer with Tk 8.6. There are no third-party Python dependencies.
 
 ```powershell
-git clone https://github.com/OWNER/checkpointer.git   # replace OWNER with the GitHub account
+git clone https://github.com/Arthecks/checkpointer.git
 cd checkpointer
 python Checkpointer.pyw                                  # start the desktop app
 $env:PYTHONPATH = "src"; python -m unittest discover -s tests   # run the test suite

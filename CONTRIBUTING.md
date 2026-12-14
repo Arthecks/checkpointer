@@ -33,7 +33,7 @@ Open a **Feature request** issue. Describe the problem first, then your idea. Ch
 You need Python 3.10 or newer with Tk 8.6. There are no third-party runtime dependencies.
 
 ```powershell
-git clone https://github.com/OWNER/checkpointer.git   # replace OWNER with the GitHub account
+git clone https://github.com/Arthecks/checkpointer.git
 cd checkpointer
 python Checkpointer.pyw                         # run the desktop app from source
 $env:PYTHONPATH = "src"
