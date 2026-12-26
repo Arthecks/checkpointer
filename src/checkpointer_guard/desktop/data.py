@@ -1,5 +1,5 @@
 """Read local evidence through the same parsers and policies as the CLI."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -112,13 +112,12 @@ def read_provider(provider, path=None, observed=None, *, cache=None, feed=None):
                     and not any(o.signal.metric == "quota" for o in capture.observations)):
                 # Dated by the mod's own measurement, so the usual 5-minute check marks an old one stale.
                 # The engine measures after each turn and whenever a window moves a whole point.
-                capture.observations.extend(measured.observations)
-                capture.observed_at = measured.observed_at
-                capture.measured_by_mod = True
+                # Build a new capture: the reply reader keeps the original in its cache.
+                capture = replace(capture, observations=capture.observations + measured.observations,
+                                  observed_at=measured.observed_at, measured_by_mod=True)
             # A later reply means the limit no longer stops Claude; never show an old stop as current.
             if stopped is not None and (capture.observed_at is None or capture.observed_at <= stopped):
-                capture.limit_reached = "rate_limit"
-                capture.limit_at = stopped
+                capture = replace(capture, limit_reached="rate_limit", limit_at=stopped)
             return capture
         if provider != "codex":
             raise ValueError("Select an export")
@@ -151,7 +150,20 @@ def usage(capture, prefs, window, now=None):
     return (candidates[0] if len(candidates) == 1 else None), rows
 
 
+class LogChanged(ValueError):
+    """The renderer wrote to the log while it was being read."""
+
+
 def read_log(path, previous=None):
+    for _ in range(2):
+        try:
+            return _read_log(path, previous)
+        except LogChanged:
+            continue
+    return _read_log(path, previous)
+
+
+def _read_log(path, previous):
     if not plain(path) or path.stat().st_size > 64 * 1024 * 1024:
         raise ValueError("Unsupported log")
     before = stamp(path)
@@ -161,7 +173,7 @@ def read_log(path, previous=None):
     if summary["format"] not in ("PNG", "JPEG", "OPEN_EXR", "OPEN_EXR_MULTILAYER", "TIFF", "BMP", "WEBP"):
         summary["format"] = "Other"
     if stamp(path) != before:
-        raise ValueError("Log changed during read")
+        raise LogChanged("Log changed during read")
     return before, summary, frames, records
 
 
@@ -195,6 +207,8 @@ class Store:
             raise ValueError("Unavailable project")
         manager = Manager(self.source, self.folder, keep)
         manager.last = self.last
+        if not milestone:
+            manager.resume()
         saved = manager.save(milestone)
         self.last = manager.last
         return self.audit() if saved else None

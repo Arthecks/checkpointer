@@ -33,7 +33,7 @@ class Checkpoints(unittest.TestCase):
         for error in (OSError(28, "disk full"), KeyboardInterrupt()):
             with patch("os.fsync", side_effect=error), self.assertRaises(type(error)):
                 self.m.save()
-        self.assertEqual(list(self.m.audit().values()).count("incomplete"), 2)
+        self.assertEqual(self.m.audit(), {old.name: "verified"})  # failed saves leave no partial copy
         self.assertEqual(inspect(old), "verified")
 
     def test_busy_and_changed_source(self):
@@ -41,7 +41,7 @@ class Checkpoints(unittest.TestCase):
             self.m.save()
         with patch("shutil.copyfileobj", side_effect=lambda a,b,c: self.path.write_bytes(b"other")), self.assertRaises(ValueError):
             self.m.save()
-        self.assertEqual(list(self.m.audit().values()), ["incomplete"])
+        self.assertEqual(self.m.audit(), {})
 
     def test_interval(self):
         with self.assertRaises(ValueError):

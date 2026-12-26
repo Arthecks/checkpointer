@@ -223,7 +223,7 @@ Use anonymous local labels and UTC timestamps. Supply absolute values as integer
 
 ## Render Guard
 
-Use a private local backup directory. The foreground watcher takes an immediate checkpoint of the saved file, then checks for changes every 300 seconds. Stop the watcher with Ctrl+C. A busy store or I/O error ends the command. Check its exit status before relying on coverage.
+Use a private local backup directory. The foreground watcher takes an immediate checkpoint of the saved file unless the newest periodic copy still matches it, then checks for changes every 300 seconds. Stop the watcher with Ctrl+C. A busy store or I/O error ends the command. Check its exit status before relying on coverage.
 
 ```sh
 checkpointer checkpoint scene.blend backups --interval 300 --keep 5
@@ -232,7 +232,7 @@ checkpointer checkpoint scene.blend backups --audit
 checkpointer blender-detect
 ```
 
-Omit `--interval` for a single periodic copy. The default is five per source path. Keep each `.owner` receipt in place. Rotation skips milestones, older backups without receipts and entries with mismatched identities. They may take storage beyond the configured count. After a successful audit, copy a verified `project` payload to a **new** name ending in `.blend`. Use the original absolute source path for auditing even if the file is missing. Inspect failed `.partial` directories separately. The watcher backs up saved files only. The unsaved-copy experiment runs only in the disposable Blender test.
+Omit `--interval` for a single periodic copy. The default is five per source path. Keep each `.owner` receipt in place. Rotation skips milestones, older backups without receipts and entries with mismatched identities. They may take storage beyond the configured count. After a successful audit, copy a verified `project` payload to a **new** name ending in `.blend`. Use the original absolute source path for auditing even if the file is missing. A failed save removes its own `.partial` directory. Inspect any left by a crash separately. The watcher backs up saved files only. The unsaved-copy experiment runs only in the disposable Blender test.
 
 The isolated Blender 2.91 test now reopens an untitled checkpoint and two successive edits with remapped dependencies. This is a background-only experiment. No interactive auto-save handler is installed.
 

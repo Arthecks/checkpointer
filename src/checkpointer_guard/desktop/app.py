@@ -34,6 +34,8 @@ class Desktop(IntegrationsUI, Views):
         super().__init__(root, self.prefs.motion)
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.job = self.store = self.log = self.render = self.period = None
+        self.period_failed = False
+        self.log_misses = 0
         self.history_rows = []
         self.monitor = Monitor(self.config)
         self.toast = Toast(root)
@@ -348,7 +350,20 @@ class Desktop(IntegrationsUI, Views):
             watch()
             return
         path, last = self.log, self.render
+        def work():
+            try:
+                return read_log(path, last)
+            except (OSError, ValueError):
+                # A busy log must not end the watch. Give up after three failed refreshes in a row.
+                if quiet and last and self.log_misses < 2:
+                    return None
+                raise
         def done(value):
+            if value is None:
+                self.log_misses += 1
+                watch()
+                return
+            self.log_misses = 0
             self.render = value
             if value[1]["status"] in ("running", "unknown"):
                 watch()
@@ -356,8 +371,8 @@ class Desktop(IntegrationsUI, Views):
                 return "Render log · " + value[1]["status"].replace("_", " ").capitalize()
         def failed():
             self.render = None
-        self.submit("Render Guard", "Read log", lambda: read_log(path, last),
-                    done, quiet=quiet, error=failed)
+            self.log_misses = 0
+        self.submit("Render Guard", "Read log", work, done, quiet=quiet, error=failed)
 
     def choose(self):
         if self.job or self.period:
@@ -388,13 +403,21 @@ class Desktop(IntegrationsUI, Views):
     def save_copy(self, milestone):
         store, keep = self.store, self.prefs.keep
         def done(rows):
+            if not milestone:
+                self.period_failed = False
             if rows is not None:
                 self.history_rows = rows
                 self.offset = 0
                 return "Milestone verified" if milestone else "Periodic copy verified"
         def failed():
-            self.stop_period()
-            self.history_rows = []
+            # One failure, e.g. while the project is being saved, must not end the protection.
+            if milestone or not self.period:
+                return
+            self.notice = "Periodic copy failed · will try again"
+            if not self.period_failed:
+                self.period_failed = True
+                self.schedule(1)
+                self.toast.show("Checkpointer\n" + self.message(self.notice))
         self.submit("Checkpoints", "Save checkpoint", lambda: store.save(keep, milestone),
                     done, quiet=not milestone, error=failed)
 
@@ -403,13 +426,13 @@ class Desktop(IntegrationsUI, Views):
             self.root.after_cancel(self.period)
             self.period = None
 
-    def schedule(self):
+    def schedule(self, minutes=None):
         self.stop_period()
         def tick():
             self.schedule()
             if not self.job:
                 self.save_copy(False)
-        self.period = self.root.after(self.prefs.minutes * 60000, tick)
+        self.period = self.root.after((minutes or self.prefs.minutes) * 60000, tick)
 
     def periodic(self):
         if self.period:
@@ -420,6 +443,7 @@ class Desktop(IntegrationsUI, Views):
                 "periodic copies until rotation. Scheduling stops when disabled or on exit.",
                 file=self.store.source.name, minutes=self.prefs.minutes,
                 folder=self.store.folder, keep=self.prefs.keep), confirm=True).show():
+            self.period_failed = False
             self.schedule()
             self.notice = "Periodic copies scheduled"
         else:

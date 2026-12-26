@@ -48,6 +48,7 @@ def read(feed, now=None):
             return None
         if reset is not None and type(reset) is not int:
             return None
+        used = min(used, 100)  # Usage beyond the limit is an exhausted window, not invalid data.
         limits[name] = {"used_percentage": used if type(used) is int else float(used), "resets_at": reset}
     try:
         capture = parse(json.dumps({"rate_limits": limits}).encode(), observed_at=when)

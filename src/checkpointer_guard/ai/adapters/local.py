@@ -46,6 +46,10 @@ def _child(path, info):
     return any(meta.get(k) is not None for k in _CHILD_KEYS) or (isinstance(source, dict) and "subagent" in source)
 
 
+def _local_date(now):
+    return now.astimezone().date()
+
+
 def _latest(home, now, thread=None):
     """Newest rollout. Without a host thread, skip subagent and attached child rollouts:
     Codex writes them beside the primary session, often later than its last quota event."""
@@ -56,7 +60,8 @@ def _latest(home, now, thread=None):
     tied = False
     seen = 0
     found = []
-    dates = [now.date(), (now-timedelta(days=1)).date()]
+    # Codex names the folders by local date, which can be a day ahead of or behind UTC.
+    dates = [day - timedelta(days=back) for day in (_local_date(now), now.date()) for back in (0, 1)]
     # Long-running UUIDv7 threads may live outside the two recent partitions.
     if thread and thread[14] == "7":
         milliseconds = int(thread[:13].replace("-", ""), 16)
