@@ -43,7 +43,7 @@ class Publication(unittest.TestCase):
             raise OSError(errno.ENOSPC, "full")
         with patch.object(cp.shutil, "copyfileobj", partial), self.assertRaises(OSError):
             self.manager.save()
-        self.assertIn("incomplete", self.manager.audit().values())
+        self.assertEqual(len(self.manager.entries()), 2)  # no partial copy left on a full disk
         self.protected()
 
     def test_receipt_failure_preserves_previous(self):

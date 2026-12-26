@@ -159,6 +159,7 @@ TR = {
     "Milestone verified": "Dönüm noktası doğrulandı",
     "Periodic copy verified": "Dönemsel kopya doğrulandı",
     "Save checkpoint": "Kayıt noktası oluştur",
+    "Periodic copy failed · will try again": "Dönemsel kopya alınamadı · yeniden denenecek",
     "Periodic copies stopped": "Dönemsel kayıt durduruldu",
     "Periodic copies scheduled": "Dönemsel kayıt planlandı",
     "Integrity audit complete": "Bütünlük denetimi tamamlandı",

@@ -115,6 +115,37 @@ class Manager:
             (folder / "project").unlink()
             folder.rmdir()
 
+    def resume(self):
+        """After a restart, treat the source as unchanged if the newest periodic copy still matches it.
+
+        Otherwise every restart would add an identical copy and rotate an older version away.
+        """
+        if self.last is not None:
+            return
+        newest = next((p for p in reversed(self.entries())
+                       if p.name.startswith("periodic-") and not p.suffix), None)
+        if newest is None:
+            return
+        try:
+            before = stamp(self.source)
+            if ((self.root / (newest.name + ".owner")).read_bytes() == receipt(newest)
+                    and inspect(newest) == "verified"
+                    and digest(self.source).encode() == (newest / "sha256").read_bytes()
+                    and stamp(self.source) == before):
+                self.last = before
+        except (OSError, ValueError):
+            pass  # Unproven: save a new copy.
+
+    @staticmethod
+    def _discard(stage):
+        """Best effort: remove only the files this failed, unpublished save created."""
+        try:
+            for name in ("project", "sha256"):
+                (stage / name).unlink(missing_ok=True)
+            stage.rmdir()
+        except OSError:
+            pass
+
     def save(self, milestone=False):
         if self.audit_only:
             raise ValueError("Read-only checkpoint store")
@@ -133,16 +164,20 @@ class Manager:
             stage = final.with_suffix(".partial")
             stage.mkdir()
             data = stage / "project"
-            with self.source.open("rb") as src, data.open("xb") as dst:
-                shutil.copyfileobj(src, dst, 1024 * 1024)
-                dst.flush()
-                os.fsync(dst.fileno())
-            checksum = digest(data)
-            if checksum != digest(self.source) or before != stamp(self.source):
-                raise ValueError("Project changed during checkpoint")
-            sync_write(stage / "sha256", checksum.encode())
-            sync_directory(stage)
-            stage.rename(final)
+            try:
+                with self.source.open("rb") as src, data.open("xb") as dst:
+                    shutil.copyfileobj(src, dst, 1024 * 1024)
+                    dst.flush()
+                    os.fsync(dst.fileno())
+                checksum = digest(data)
+                if checksum != digest(self.source) or before != stamp(self.source):
+                    raise ValueError("Project changed during checkpoint")
+                sync_write(stage / "sha256", checksum.encode())
+                sync_directory(stage)
+                stage.rename(final)
+            except BaseException:
+                self._discard(stage)
+                raise
             expected = receipt(final)
             if not milestone:
                 sync_write(final.with_suffix(".owner"), expected)
@@ -158,6 +193,7 @@ class Manager:
     def watch(self, seconds):
         if not 1 <= seconds <= 86400:
             raise ValueError("Interval must be 1 to 86400 seconds")
+        self.resume()
         while True:
             result = self.save()
             if result:

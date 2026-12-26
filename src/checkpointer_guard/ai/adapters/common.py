@@ -115,6 +115,10 @@ class Capture:
     workspace_match: bool = False
     surface: str | None = None
     desktop_history: dict | None = None
+    # Fields, not loose attributes: the desktop compares captures to detect changes.
+    limit_reached: str | None = None
+    limit_at: datetime | None = None
+    measured_by_mod: bool = False
 
     def issue(self, reason):
         if reason not in self.issues:
